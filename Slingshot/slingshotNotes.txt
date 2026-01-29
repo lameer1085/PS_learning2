@@ -1,0 +1,7 @@
+slingshotNotes:
+
+contextual: it is used to select the type fo the project we are going to work. So it will give the response for your query according to that
+
+temperature:
+    if is it more lower it will more accurate and less creative
+    if is it more more it will less accurate and more creative

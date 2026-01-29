@@ -1,0 +1,307 @@
+Install playwright in project folder:
+   npm init playwright@latest --force
+
+We can create Node module folder at any time by :   "npm install"    on terminal  
+
+Run the playwright test in CLI
+	1. npx playwright test   --> by default it will run the test on all the configured browser
+	2. npx playwright test --project=chromium   ---> Run test only on chrome browser
+	3. npx playwright test --project=chromium --headed
+    
+   Show report
+	npx show report-html   ---> Open the HTML report on new window
+	
+	4. npx playwright test example.sepc.ts --project=chromium      ---> to run the particular test file under the tests folder
+	5 npx playwright test -g "has title" --project=chromium        ---> Particular test method we need to give the name of the method with g tag
+
+To skip the test:
+ 		test.skip
+To run the only one method
+		test.only
+
+	6. npx playwright test --ui     ---> to run the test script with playwright UI
+
+Debugguing and tracing:
+
+      npx playwright test --trace on        ---> it give the trace folder under playwright report, so we can trace our test steps in that report
+
+
+      npx playwright test --project=chromium --debug     ---> run the test with 2 windows one is debug tap and another one is chrome tap 
+
+
+NPM Scripts and CLI commands:
+-----------------------------
+ Under the scripts in the package.json folder add key value pair of the command like below
+
+"pageObject-chrome" : "npx playwright test usePageObject.spec.ts --project=chromium",
+    "pageObject-firefox" : "npx playwright test usePageObject.spec.ts --project=firefox"
+    ,"pageObject-all" : "npm run pageObject-chrome && npm run pageObject-firefox"  
+    ,"_comment": "above one wil run the test one by one"
+    ,"pageObject-all2" : "npm run pageObject-chrome & npm run pageObject-firefox" 
+    ,"_comment2": "above one wil run the both in parallel"
+
+command to run :------>     npm run pageObject-chrome
+
+FakerLibrary:
+-----------
+command to install :------>		npm install @faker-js/faker --save-dev --force
+
+RetryMechanism in playwright:
+-----------------------------
+
+1. change the settings in playwright config file inside the 'defineConfig'
+		 /* Retry on CI only */ by default it will retry the test when running on Continous integration
+  		retries: process.env.CI ? 2 : 0,
+		Update the above line with below one
+		retries: process.env.CI ? 2 : 1,  
+                   this will retry the test for one time when we run on our system
+
+2. We can overwrite the above option by configure the below line in our test method
+	example:  go for UI elements descript section on components.spec.ts file 
+			
+		"test.describe.configure({retries:2})"
+	
+	if(testInfo.retry){
+            //write the code if our test is faile,
+            // like in case of db clear , etc..
+        }
+
+Parallel:
+--------
+	By default Playwirght run the test in parallel by assigning one worker to one spec file. 
+	
+	In Playwirght config file 
+	--------------------------
+	1. 	/* Run tests in files in parallel */
+  		fullyParallel: true,    ---> this option run test inside the single spec file in parallel
+		fullyParallel: false,   ---> this option run test inside the single spec file in sequential
+
+	2.  Run the spec file parallel
+
+	 "workers: process.env.CI ? 1 : undefined"     ------> this option assign the worker to each of the spec file to run the spec file in parallel
+	
+	"workers: process.env.CI ? 1 : 1"     ------> this option run the spec file one by one sequentially
+to make specific order add the 001-specFileName, 002-specFileName,.. change the spec file name like this
+
+	To run the test parallel for tests in side the spec file:
+	--------------------------------------------------------
+	 test.describe.configure({mode:'parallel'}) // this will run the test parallel inside this spec file
+
+	test.describe.configure({mode:'serial'}) //it will run the test inside this describe mothod as seqential
+    	//note this configuration makes, if any test fail, subsequent test will be skipped 
+
+	example ; components.spec.ts file of playwright project
+
+	Also we can do the particular browser to run the test parallel by config on 
+		 {
+     	name: 'chromium',
+     	use: { ...devices['Desktop Chrome'] },
+	fullyParallel: true   //note remove fully parallel from above of this config.ts file here or above any onse should be precent
+    },
+
+ScreenShot and Video
+--------------------
+	example: usePageObject.spec.ts file
+
+	//for particular section
+    	await page.locator('nb-card',{hasText:'Inline form'}).screenshot({path:'screenshots/InlineForm.png'})
+	//Below one for that page
+	await page.screenshot({path:'screenshots/InlineFormWithNameMailAndChecbox.png'})
+	// for convert the image to base64
+    	const buffer =await page.screenshot()
+    	console.log(buffer.toString('base64'))
+	
+	video:
+	-----
+		Note: **** video only save if run the test by command line 
+		      **** Find the video under test result folder
+		configure in the  playwright config file under use value
+		video:'on'    ----> it will record the video and that will be stored under video folder, also available in report(html). hover video in config file for more option like video only test fail, off,.. etc
+		
+		for quality
+		video:{
+			mode:'on',
+			size: {width :1920, height:1080}
+		} 
+  
+Environment Variable
+-----------------------
+	1. URL as environment variable
+		first one to set the base url in config file (localhost only)
+		baseURL: 'http://localhost:4200/', //it will take the base url for goto on all the place
+		example given in fisrtTest.Spec.ts file
+
+	2. Different base url for different environment
+		example: config.ts, dragAndDropIfram.spec.ts, test-options.ts (all together)
+		For this we need to set that in project under the use object in the config file
+	
+		 projects: [
+
+    //below one we set the base url for the dev project environment
+    // npx playwright test --project=dev  ---> this will run that test with below url as base url 
+    //in that test we just mention next enpoint or / like, -->  page.goto('/')
+    {
+      name: 'dev',
+      use: { 
+        ...devices['Desktop Chrome'], 
+        baseURL: 'http://localhost:4201/'
+      }                                                             
+    },
+    // npx playwright test --project=stage  ---> this will run that test with below url as base url 
+    //in that test we just mention next enpoint or / like, -->  page.goto('/')
+    {
+      name: 'stage',
+      use: { 
+        ...devices['Desktop Chrome'], 
+        baseURL: 'http://localhost:4202/'
+      }                                                             
+    },]
+
+	3. For url from outside not a local host
+		* first create test-option.ts file in the current project directory
+				import {test as base} from '@playwright/test'
+
+				export type testOptions = {
+    				globalsQaURL: string
+				}
+
+				export const test = base.extend<testOptions>({
+    				globalsQaURL:['',{option:true}]
+				})
+		* second add that in the config file
+			import { testOptions } from './test-opitons';
+			globalsQaURL:'https://www.globalsqa.com/demo-site/draganddrop/', //this the name from test-option file
+		* add our spec file
+		import {expect} from '@playwright/test'
+		import {test} from '../test-opitons'  // we get the test import from test-option.ts because that has test import from playwright in itself
+		//in above we removed test from  -- import {expect} from '@playwright/test' --- this option
+		//added the test from test-opitons.ts file using -- import {test} from '../test-opitons' --
+		//then only we can use varible globalQaURL to this page
+		
+	4. URL from the .env file
+		* install dotenv ---> npm i dotenv --save-dev --force
+		* create .env file and our variables
+		* call it like  page.goto(process.env.URL)
+	we can give the process variable in command line also if we dont have that value in env file like below
+		URL=http://uitestingplayground.com/ajax npx playwright test autowait.spec.ts --project=chromium
+	
+	5. Using condition in playwright.config.ts file
+		baseURL : process.env.DEV=='1' ? 'http://localhost:4200/'
+          		:process.env.STAGE=='1' ? 'http://localhost:4202/'
+          		:'http://localhost:4201/',
+
+                  in above condtion if we give like below 
+	DEV=1 npx playwright test usePageObject.spec.ts --project=chromium
+			that will run the test with basurl of http://localhost:4200/ 	
+	
+Configuration file:
+------------------
+	Play config file has two sessions global session and project section.
+Global section applicable for whole test
+Project config only applicable for that project test
+ example : playwright-prod.config.ts
+
+fixtures:
+--------
+	it act as initialize and teardown
+	examples: testWithFixture.spec.ts, testOptions.ts
+	 
+Global teardown:
+----------------
+ globalSetup: require.resolve('./global-setup.ts'),  // mthod inside this will run initially for global project in below likeCounter global project
+  globalTeardown: require.resolve('./global-teardown.ts'), // method inside this will run as teardown for the below global project
+    
+ 
+	reference : global-setup.ts, global-teardown.ts, likeCounterGlobal.spect.ts, playwright.config.ts,
+
+	when we runt the likeCounterGlobal.spect.ts file as project mentioned in the config will run the both 
+global-setup.ts, global-teardown.ts files as initialization and teardown. 
+
+tags:
+-----
+to run the test  with tags add the tag name to the test description like below
+
+comments to run one file--->
+		npx playwright test --project=chromium --grep '@smoke'
+for multiple file ---->
+		npx playwright test --project=chromium --grep '@smoke|@regression' 
+
+
+TestMobile:
+---------
+reference ----> testMobile.spec.ts and project in the config.ts file
+
+Reports:
+------
+	First add reporter in config.ts file
+		
+
+	1. Allure rport:
+		Install the scoop for window using powershell
+		install allure fo the device using below command in powershell
+			scoop install allure	
+		After install the playwright allure in playwright project terminal using below comment
+			npm i -D @playwright/test allure-playwright --force
+	
+	then run the test that will create "allure-results" folder with .json files
+	then we have to run the below command for create html report
+		allure generate allure-results -o allure-report --clean
+	in above 'allure-results' is the folder where we have that .json files
+	then go to 'allure-report' folder
+
+	2. json and junit configuration
+		 reporter:[
+    ['Allure-playwright'],
+    ['json',{outputFile:'test-results/jsonReport.json'}],
+    ['junit',{outputFile:'test-results/jsonReport.xml'}]
+  ],
+
+
+Docker:
+------
+create docker filein the name of "Dockerfile"
+	
+	FROM mcr.micrsoft.com/playwright:v1.55.0-jammy    ---> playwright library, version should be same as local PW(playwrigh) version
+
+	RUN mkdir /app                           ----> create directory in container
+	WORKDIR /app				---> make /app as woeking directory
+			
+	COPY .					--> copy all the files from current root folder
+
+	RUN npm install --force			--> install npm in container
+	RUN npx playwright install		--> install playwright in container
+
+to buil the image below command
+	docker buil -t imageName .
+then run the image
+	docker run -it image
+it will move as to container
+	then we runt the -- npm run pageObject-chrome
+	this will run the test in container
+
+	to mount the report to our local machine we do volume mount using docker-compose.yml file
+example file; docker-compose.yaml
+	
+	version : 4
+	services : 
+  	  playwright-test:
+    		image : playwright-test
+    		build :
+      			context: .
+      			dockerfile : ./DockerFile
+   		command : npm run pageObject-chrome
+    		volumes : 
+      			- ./playwright-report/:/app/playwright-report
+      			- ./test-results/:/app/test-results
+
+then run the below command
+	docker-compose up -build
+
+GIT 
+---------
+most used git commands--->	https://www.bondaracademy.com/blog/most-poular-git-commands-for-testers
+Setting up GitHub ci ---->	https://playwright.dev/docs/ci-intro
+	
+
+
+	
